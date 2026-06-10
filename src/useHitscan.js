@@ -162,7 +162,7 @@ export function useHitscan() {
     pausePoll.current = true; setBusy(true); setError('');
     try {
       const page = parseProfile(new Uint8Array(await file.arrayBuffer()));
-      if (!page) throw new Error('ไฟล์ไม่ถูกต้อง (ต้อง ≥ 192 ไบต์)');
+      if (!page) throw new Error('ไฟล์ไม่ถูกต้อง — รับเฉพาะ .bin ที่ Export จากเว็บนี้ (ห้ามใช้ไฟล์จากโปรแกรม Hitscan ตัวจริง)');
       for (const t of importThunks(page)) await t(dev);
       await refresh(); await readExtras();
       addLog('✓ Import profile', 'ok');

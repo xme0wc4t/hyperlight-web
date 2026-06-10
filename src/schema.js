@@ -160,11 +160,18 @@ export function exportProfile(buf) {
   out.set(PROFILE_MAGIC, 0); out[4] = 1; out.set(buf.slice(0, PAGE), 5);
   return out;
 }
-// accept our format (magic) or a raw >=192-byte dump; return 192-byte page or null
+// a valid config page must have correct per-field checksums on key fields
+const validConfigPage = (p) =>
+  p.length >= PAGE && [0x00, 0x02, 0x04, 0x0a].every((o) => p[o + 1] === ((0x55 - p[o]) & 0xff));
+
+// ONLY accept files exported by THIS app (HSWB magic) AND that pass checksum validation.
+// NEVER accept a foreign .bin (e.g. official Hitscan Utility export) — its header is not a
+// config page and writing it corrupts the device. Returns 192-byte page or null.
 export function parseProfile(bytes) {
-  if (bytes.length >= 5 + PAGE && PROFILE_MAGIC.every((m, i) => bytes[i] === m)) return bytes.slice(5, 5 + PAGE);
-  if (bytes.length >= PAGE) return bytes.slice(0, PAGE);
-  return null;
+  if (bytes.length < 5 + PAGE) return null;
+  if (!PROFILE_MAGIC.every((m, i) => bytes[i] === m)) return null;
+  const page = bytes.slice(5, 5 + PAGE);
+  return validConfigPage(page) ? page : null;
 }
 // build the sequence of field writes to restore a raw page (preserves stored values+flags)
 export function importThunks(buf) {
